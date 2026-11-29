@@ -41,7 +41,7 @@
   #cover.open{opacity:0;visibility:hidden}
   .cover-kicker{font-size:15px;letter-spacing:1px;color:var(--muted)}
   .cover-names{font-family:"Aref Ruqaa",serif;font-size:clamp(38px,11vw,58px);line-height:1.2}
-  .envelope{position:relative;width:min(84vw,340px);aspect-ratio:1.45;perspective:1100px;margin-top:10px}
+  .envelope{position:relative;width:min(84vw,340px);aspect-ratio:1.45;perspective:1100px;margin-top:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .env-body{position:absolute;inset:0;background:linear-gradient(#e6dbc9,#ddd0bb);border-radius:6px;box-shadow:0 18px 40px -18px rgba(80,65,35,.45)}
   .letter{
     position:absolute;left:14px;right:14px;top:10px;bottom:10px;z-index:1;border-radius:4px;
@@ -56,10 +56,10 @@
     background:linear-gradient(#e9dfcf,#dccfb8);clip-path:polygon(0 0,100% 0,50% 100%);
     transition:transform .8s ease, z-index 0s linear .4s}
   .seal-btn{position:absolute;top:58%;left:50%;z-index:4;width:84px;height:84px;transform:translate(-50%,-50%);
-    border:0;background:none;cursor:pointer;border-radius:50%;filter:drop-shadow(0 6px 8px rgba(50,45,25,.35));
+    border:0;background:none;cursor:pointer;border-radius:50%;padding:0;outline:none;
+    filter:drop-shadow(0 6px 8px rgba(50,45,25,.35));
     animation:pulse 2.2s ease-in-out infinite;transition:opacity .4s, transform .4s}
-  .seal-btn svg{width:100%;height:100%}
-  .seal-btn:focus-visible{outline:2px dashed var(--gold);outline-offset:6px}
+  .seal-btn svg{display:block;width:100%;height:100%;overflow:visible}
   @keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.07)}}
   #cover.open .seal-btn{opacity:0;transform:translate(-50%,-50%) scale(.6);animation:none}
   #cover.open .flap{transform:rotateX(180deg);z-index:0}
@@ -215,13 +215,13 @@
 <div id="cover" role="dialog" aria-label="افتح الدعوة">
   <p class="cover-kicker">دعوة زفاف</p>
   <h1 class="cover-names gold-text"><span class="js-groom">سعد</span> &amp; <span class="js-bride">مريم</span></h1>
-  <div class="envelope">
+  <div class="envelope" id="envelope">
     <div class="env-body"></div>
     <div class="letter"><span><span class="js-groom">سعد</span> و <span class="js-bride">مريم</span></span><small>بكل الحب نتشرف بدعوتكم</small></div>
     <div class="env-front"></div>
     <div class="flap"></div>
     <button class="seal-btn" id="openBtn" aria-label="اضغط على الختم لفتح الدعوة">
-      <svg viewBox="-50 -50 100 100"><use href="#seal"/></svg>
+      <svg viewBox="0 0 100 100"><use href="#seal" x="0" y="0" width="100" height="100"/></svg>
     </button>
   </div>
   <p class="cover-hint">اضغط على الختم لفتح الدعوة</p>
@@ -282,7 +282,7 @@
     </div>
   </div>
   <div class="btns reveal">
-    <a class="btn" id="mapBtn" target="_blank" rel="noopener">
+    <a class="btn" id="mapBtn" href="https://maps.app.goo.gl/7TPJPcc4ehnCokHW6" target="_blank" rel="noopener">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
       افتح في الخريطة</a>
     <a class="btn ghost" id="calBtn" target="_blank" rel="noopener">أضف إلى التقويم</a>
@@ -334,6 +334,21 @@
   </div>
 </div>
 
+<!-- Opening the envelope: kept separate so it always works -->
+<script>
+function openInvite(){
+  var c = document.getElementById("cover");
+  if (c.classList.contains("open")) return;
+  c.classList.add("open");
+  if (window.playSong) window.playSong();
+  setTimeout(function(){
+    document.body.classList.remove("locked");
+    if (window.showMusic) window.showMusic();
+  }, 1200);
+}
+document.getElementById("envelope").addEventListener("click", openInvite);
+</script>
+
 <script>
 /* ===================== Edit here ===================== */
 const CONFIG = {
@@ -346,7 +361,7 @@ const CONFIG = {
   area: "التجمع الخامس",
   mapUrl: "https://maps.app.goo.gl/7TPJPcc4ehnCokHW6",
   phone: "",                               // رقم واتساب بالصيغة الدولية بدون + مثل 201012345678
-  songFile: "song.mp3",                     // ضع ملف الأغنية بنفس الاسم بجوار index.html
+  songFile: "song.mp3.mp3",                 // اسم ملف الأغنية كما هو على GitHub
   songTitle: "من غير كلام",
   songArtist: "Tul8te"
 };
@@ -400,7 +415,7 @@ function rng(seed){ return () => (seed = seed * 16807 % 2147483647) / 2147483647
       g += `<path class="twig" d="M${f(px)} ${f(py)}L${f(fx)} ${f(fy)}"/>`;
       g += R() < .18 ? `<circle class="bud" cx="${f(fx)}" cy="${f(fy)}" r="${f(1.4 + R() * 1.2)}"/>` : bloom(fx, fy, 3.5 + R() * 4.5);
     }
-    (R() < .35 ? back : front) += g;
+    if (R() < .35) back += g; else front += g;
   }
   let d = "";
   for (let y = -20; y <= H + 20; y += 20) d += (y === -20 ? "M" : "L") + f(rib(y)) + " " + y;
@@ -420,7 +435,7 @@ function rng(seed){ return () => (seed = seed * 16807 % 2147483647) / 2147483647
   for (let i = 0; i < n; i++) {
     const s = 8 + Math.random() * 10;
     box.insertAdjacentHTML("beforeend",
-      `<svg width="${s}" height="${s}" viewBox="-6 -6 12 12" style="left:${Math.random()*100}%;--dx:${(Math.random()-.5)*160}px;animation-duration:${12+Math.random()*12}s;animation-delay:-${Math.random()*20}s"><use href="#bloom"/></svg>`);
+      `<svg width="${s}" height="${s}" viewBox="0 0 12 12" style="left:${Math.random()*100}%;--dx:${(Math.random()-.5)*160}px;animation-duration:${12+Math.random()*12}s;animation-delay:-${Math.random()*20}s"><use href="#bloom" x="0" y="0" width="12" height="12"/></svg>`);
   }
 })();
 
@@ -428,28 +443,24 @@ function rng(seed){ return () => (seed = seed * 16807 % 2147483647) / 2147483647
 const song = $("song"), musicBtn = $("musicBtn");
 let songOk = true;
 song.src = CONFIG.songFile;
-song.volume = 0;
 song.addEventListener("error", () => { songOk = false; musicBtn.classList.remove("show"); });
 song.addEventListener("play", () => musicBtn.classList.add("playing"));
 song.addEventListener("pause", () => musicBtn.classList.remove("playing"));
 function fadeIn(){
-  song.volume = 0;
-  const iv = setInterval(() => { song.volume = Math.min(1, song.volume + .05); if (song.volume >= 1) clearInterval(iv); }, 120);
+  try { song.volume = 0; } catch(e) {}
+  const iv = setInterval(() => {
+    try { song.volume = Math.min(1, song.volume + .05); } catch(e) {}
+    if (song.volume >= 1) clearInterval(iv);
+  }, 120);
 }
-function playSong(){ if (!songOk) return; song.play().then(fadeIn).catch(() => {}); }
+function playSong(){ if (!songOk) return; const p = song.play(); if (p) p.then(fadeIn).catch(() => {}); }
+window.playSong = playSong;
+window.showMusic = () => { if (songOk) musicBtn.classList.add("show"); };
 musicBtn.addEventListener("click", () => song.paused ? playSong() : song.pause());
-document.addEventListener("visibilitychange", () => { if (document.hidden && !song.paused) { song.pause(); song.dataset.resume = 1; }
-  else if (!document.hidden && song.dataset.resume) { delete song.dataset.resume; playSong(); } });
-
-// Open envelope
-function openInvite(){
-  const c = $("cover");
-  if (c.classList.contains("open")) return;
-  c.classList.add("open");
-  playSong();                              // starts on the tap (browsers need a tap before playing sound)
-  setTimeout(() => { document.body.classList.remove("locked"); if (songOk) musicBtn.classList.add("show"); }, 1200);
-}
-$("openBtn").addEventListener("click", openInvite);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && !song.paused) { song.pause(); song.dataset.resume = 1; }
+  else if (!document.hidden && song.dataset.resume) { delete song.dataset.resume; playSong(); }
+});
 
 // Reveal on scroll
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold:.15});
@@ -457,6 +468,7 @@ document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 
 // Countdown
 const target = eventDate.getTime();
+let timer;
 function tick(){
   const diff = target - Date.now();
   if (diff <= 0) {
@@ -471,7 +483,7 @@ function tick(){
   $("cdM").textContent = pad(Math.floor(diff % 36e5 / 6e4));
   $("cdS").textContent = pad(Math.floor(diff % 6e4 / 1e3));
 }
-const timer = setInterval(tick, 1000); tick();
+timer = setInterval(tick, 1000); tick();
 
 // Wishes → WhatsApp
 let wishText = "";
@@ -492,7 +504,7 @@ $("sendBtn").addEventListener("click", () => {
 });
 $("copyBtn").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(wishText); }
-  catch { const t = document.createElement("textarea"); t.value = wishText; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  catch (e) { const t = document.createElement("textarea"); t.value = wishText; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
   $("copyBtn").textContent = "تم النسخ ✓";
 });
 $("closeModal").addEventListener("click", () => $("modal").classList.remove("show"));
